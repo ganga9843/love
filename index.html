@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For You ❤️</title>
+
+    <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- QRCode.js Library for Instant Scannable QR Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <!-- Custom Tailwind Theme -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        velvet: '#140912',
+                        plum: '#210F1D',
+                        roseGlow: '#FF4D6D',
+                        roseDeep: '#C9184A',
+                        champagne: '#F8EDEB',
+                        goldGlow: '#FFD166',
+                    },
+                    boxShadow: {
+                        'glow': '0 0 35px rgba(255, 77, 109, 0.25)',
+                        'gold': '0 0 25px rgba(255, 209, 102, 0.25)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html, body {
+            background-color: #140912;
+            color: #F8EDEB;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Interactive Fullscreen Canvas */
+        #romance-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Wax Seal Pulse Animation */
+        @keyframes sealPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 77, 109, 0.55); }
+            50% { transform: scale(1.06); box-shadow: 0 0 28px 8px rgba(255, 77, 109, 0.25); }
+        }
+        .wax-seal {
+            animation: sealPulse 2.4s infinite ease-in-out;
+        }
+
+        /* 3D Envelope Opening Transition */
+        .envelope-stage {
+            perspective: 1100px;
+        }
+        .envelope-flap {
+            transform-origin: top center;
+            transition: transform 0.75s cubic-bezier(0.4, 0, 0.2, 1);
+            clip-path: polygon(0 0, 100% 0, 50% 58%);
+        }
+        .envelope-opened .envelope-flap {
+            transform: rotateX(180deg);
+        }
+        .envelope-pocket {
+            clip-path: polygon(0 0, 50% 50%, 100% 0, 100% 100%, 0 100%);
+        }
+
+        /* Typewriter Blinking Cursor */
+        .cursor-blink {
+            display: inline-block;
+            width: 2px;
+            height: 1.1em;
+            background-color: #FFD166;
+            margin-left: 3px;
+            vertical-align: middle;
+            animation: blink 0.85s infinite;
+        }
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        /* Smooth Fade Reveal for Main Letter Card */
+        .card-reveal {
+            opacity: 0;
+            transform: translateY(22px) scale(0.97);
+            transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .card-reveal.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Reason Card Smooth Transition */
+        .reason-fade {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .reason-fade.switching {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-roseGlow selection:text-white relative">
+
+    <!-- Interactive Heart & Stardust Canvas -->
+    <canvas id="romance-canvas"></canvas>
+
+    <!-- Floating Top QR Code Button -->
+    <header class="fixed top-4 right-4 z-40">
+        <button onclick="openQrModal()" class="flex items-center gap-1.5 bg-plum/80 hover:bg-roseDeep/40 backdrop-blur-md border border-champagne/15 text-champagne/90 text-xs font-medium px-3.5 py-2 rounded-full shadow-lg transition active:scale-95">
+            <svg class="w-3.5 h-3.5 text-goldGlow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path>
+            </svg>
+            <span>Get QR Code</span>
+        </button>
+    </header>
+
+    <!-- =========================================================
+         STAGE 1: SEALED WAX ENVELOPE INTRO
+         ========================================================= -->
+    <section id="envelope-screen" class="relative z-20 min-h-screen flex flex-col items-center justify-center px-5 text-center transition-opacity duration-700">
+        <p class="text-xs uppercase tracking-[0.28em] text-goldGlow/90 mb-3 font-medium">A Secret Delivery</p>
+        <h1 id="envelope-heading" class="font-serif text-3xl sm:text-4xl font-bold text-champagne mb-8">
+            For You ❤️
+        </h1>
+
+        <div class="envelope-stage w-full max-w-xs sm:max-w-sm">
+            <div id="envelope-card" onclick="breakSeal()" class="cursor-pointer relative h-56 rounded-2xl bg-gradient-to-b from-[#2B1226] to-[#1D0B19] border border-champagne/20 shadow-glow overflow-hidden flex items-center justify-center group">
+                
+                <!-- Top Envelope Flap -->
+                <div class="envelope-flap absolute inset-0 bg-gradient-to-b from-[#3A1733] to-[#271022] z-20 border-b border-goldGlow/20"></div>
+                
+                <!-- Bottom Envelope Pocket -->
+                <div class="envelope-pocket absolute inset-0 bg-[#230E1F] z-10"></div>
+
+                <!-- Glowing Wax Seal -->
+                <div class="relative z-30 flex flex-col items-center">
+                    <div class="wax-seal w-16 h-16 rounded-full bg-gradient-to-br from-roseGlow to-roseDeep border-2 border-goldGlow/70 flex items-center justify-center text-2xl shadow-lg">
+                        ❤️
+                    </div>
+                    <span class="mt-3.5 text-xs font-medium tracking-widest uppercase text-champagne/90 bg-velvet/70 backdrop-blur-sm px-3.5 py-1 rounded-full border border-champagne/10 group-hover:border-goldGlow/50 transition">
+                        Tap to Break the Seal
+                    </span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =========================================================
+         STAGE 2: INTIMATE LOVE LETTER & INTERACTIVE EXPERIENCES
+         ========================================================= -->
+    <main id="love-experience" class="hidden relative z-10 max-w-md mx-auto w-full px-5 pt-16 pb-14 space-y-6">
+        
+        <!-- Card 1: Header & Live "Time Loving You" Ticker -->
+        <div id="card-1" class="card-reveal bg-plum/75 backdrop-blur-xl border border-champagne/15 rounded-3xl p-6 text-center shadow-glow">
+            <span class="inline-block text-[11px] uppercase tracking-[0.25em] text-goldGlow font-semibold mb-1.5">
+                Every Second With You
+            </span>
+            <h2 id="main-title" class="font-serif text-2xl sm:text-3xl font-bold text-champagne mb-5">
+                My Favorite Person
+            </h2>
+
+            <!-- Live 4-Unit Ticker -->
+            <div class="grid grid-cols-4 gap-2 bg-velvet/70 border border-champagne/10 rounded-2xl p-3">
+                <div>
+                    <div id="tick-days" class="font-serif text-xl sm:text-2xl font-bold text-roseGlow">0</div>
+                    <div class="text-[10px] uppercase tracking-wider text-champagne/60">Days</div>
+                </div>
+                <div>
+                    <div id="tick-hours" class="font-serif text-xl sm:text-2xl font-bold text-goldGlow">00</div>
+                    <div class="text-[10px] uppercase tracking-wider text-champagne/60">Hours</div>
+                </div>
+                <div>
+                    <div id="tick-mins" class="font-serif text-xl sm:text-2xl font-bold text-roseGlow">00</div>
+                    <div class="text-[10px] uppercase tracking-wider text-champagne/60">Mins</div>
+                </div>
+                <div>
+                    <div id="tick-secs" class="font-serif text-xl sm:text-2xl font-bold text-goldGlow">00</div>
+                    <div class="text-[10px] uppercase tracking-wider text-champagne/60">Secs</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 2: Typewriter Love Letter -->
+        <div id="card-2" class="card-reveal bg-plum/75 backdrop-blur-xl border border-champagne/15 rounded-3xl p-6 sm:p-7 shadow-glow relative overflow-hidden">
+            <div class="flex items-center justify-between border-b border-champagne/10 pb-3 mb-4">
+                <span id="letter-salutation" class="font-serif italic text-lg text-goldGlow">MY BABA</span>
+                <span class="text-xs text-champagne/40">💌</span>
+            </div>
+
+            <p class="text-sm sm:text-base text-champagne/95 leading-relaxed min-h-[125px] whitespace-pre-line">
+                <span id="typewriter-text"></span><span id="typewriter-cursor" class="cursor-blink"></span>
+            </p>
+
+            <div class="mt-5 pt-3 border-t border-champagne/10 text-right">
+                <p id="letter-signature" class="font-serif italic text-base text-roseGlow font-medium">
+                    Forever yours PUKULA ❤️
+                </p>
+            </div>
+        </div>
+
+        <!-- Card 3: Interactive "Why My Heart Chose You" Switcher -->
+        <div id="card-3" class="card-reveal bg-gradient-to-br from-plum/85 to-[#2A1024]/85 backdrop-blur-xl border border-goldGlow/20 rounded-3xl p-6 text-center shadow-gold">
+            <span class="text-[11px] uppercase tracking-[0.22em] text-goldGlow/90 font-semibold">
+                Why My Heart Chose You
+            </span>
+            
+            <div class="min-h-[82px] flex items-center justify-center my-3 px-2">
+                <p id="reason-display" class="reason-fade font-serif italic text-lg sm:text-xl text-champagne leading-snug">
+                    <!-- Populated via JS -->
+                </p>
+            </div>
+
+            <button onclick="nextReason()" class="inline-flex items-center gap-2 bg-velvet/80 hover:bg-roseDeep/30 border border-champagne/20 text-champagne text-xs font-medium px-5 py-2.5 rounded-full transition active:scale-95">
+                <span>Another Reason</span>
+                <span class="text-roseGlow">✨</span>
+            </button>
+        </div>
+
+        <!-- Card 4: Playful "Will You Be Mine Forever?" Finale -->
+        <div id="card-4" class="card-reveal bg-plum/75 backdrop-blur-xl border border-champagne/15 rounded-3xl p-6 text-center shadow-glow relative">
+            <h3 id="finale-question" class="font-serif text-xl sm:text-2xl font-bold text-champagne mb-2">
+                Will you be mine forever?
+            </h3>
+            <p id="finale-subtext" class="text-xs text-champagne/65 mb-5">
+                Choose wisely... (there's only one right answer 😉)
+            </p>
+
+            <div id="finale-buttons" class="flex items-center justify-center gap-3 relative min-h-[48px]">
+                <button onclick="acceptLove()" class="bg-gradient-to-r from-roseGlow to-roseDeep hover:brightness-110 text-white font-semibold text-sm px-6 py-3 rounded-full shadow-glow transition transform active:scale-95 z-10">
+                    Yes, Always ❤️
+                </button>
+
+                <button id="dodge-btn" onmouseover="dodgeButton()" ontouchstart="dodgeButton()" onclick="dodgeButton()" class="bg-velvet/90 border border-champagne/20 text-champagne/75 text-xs font-medium px-4 py-3 rounded-full transition-all duration-200">
+                    Let me think...
+                </button>
+            </div>
+
+            <!-- Celebratory Hidden Message -->
+            <div id="finale-celebration" class="hidden mt-2 py-2 animate-fade-in">
+                <p class="font-serif text-xl text-goldGlow font-bold mb-1">
+                    I knew it! I love you endlessly and forever❤️
+                </p>
+                <p class="text-xs text-champagne/80">
+                    Tap anywhere on the screen for extra fireworks ✨
+                </p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- =========================================================
+         BUILT-IN QR CODE GENERATOR MODAL
+         ========================================================= -->
+    <div id="qr-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="bg-plum border border-champagne/20 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl relative">
+            <button onclick="closeQrModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-velvet text-champagne/70 hover:text-white flex items-center justify-center transition" aria-label="Close QR Modal">
+                ✕
+            </button>
+
+            <span class="text-[11px] uppercase tracking-[0.2em] text-goldGlow font-semibold">Scan With Phone</span>
+            <h3 class="font-serif text-2xl font-bold text-champagne mt-1 mb-2">Your Love QR Code</h3>
+            <p class="text-xs text-champagne/70 mb-4 leading-relaxed">
+                Host this file free on Netlify Drop or GitHub Pages, paste your link below, and download the QR code to print or share!
+            </p>
+
+            <!-- URL Input -->
+            <div class="flex gap-2 mb-4">
+                <input id="qr-url-input" type="url" placeholder="https://your-love-note.netlify.app" class="w-full bg-velvet border border-champagne/20 rounded-xl px-3 py-2 text-xs text-champagne focus:outline-none focus:border-goldGlow">
+                <button onclick="renderQR()" class="bg-roseGlow hover:bg-roseDeep text-white text-xs font-semibold px-4 py-2 rounded-xl shrink-0 transition">
+                    Create
+                </button>
+            </div>
+
+            <!-- QR Preview Box -->
+            <div class="bg-champagne p-3.5 rounded-2xl inline-flex items-center justify-center mx-auto mb-4 shadow-inner">
+                <div id="qrcode-box"></div>
+            </div>
+
+            <button onclick="downloadQR()" class="w-full bg-gradient-to-r from-roseGlow to-roseDeep text-white text-sm font-semibold py-3 rounded-full shadow-glow transition active:scale-95">
+                Download QR Code (.PNG)
+            </button>
+            <p id="qr-status" class="text-[11px] text-goldGlow mt-2 h-4"></p>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         JAVASCRIPT: CONFIGURATION, CANVAS PARTICLES, TYPEWRITER & QR
+         ========================================================= -->
+    <script>
+        /**
+         * =====================================================================
+         * 💖 PERSONALIZE YOUR LOVE LETTER HERE (EDIT IN 30 SECONDS!) 💖
+         * =====================================================================
+         */
+        const CONFIG = {
+            boyfriendName: "My Love",                 // e.g., "Alex", "Babe", "Handsome"
+            yourName: "Yours Forever",                // e.g., "Sarah", "Emma"
+            startDate: "2024-02-14T00:00:00",         // YYYY-MM-DDTHH:MM:SS (When your story began)
+
+            // Short, deeply romantic letter typed out automatically when he opens the seal:
+            loveLetter:
+                "Every single day with you feels like my favorite place to be.\n\n" +
+                "Thank you for your laugh, your warmth, and the way you make ordinary moments feel unforgettable. " +
+                "No matter where life takes us, my heart will always choose you—today, tomorrow, and always.",
+
+            // Short "Why My Heart Chose You" reasons he can tap through:
+            reasons: [
+                "The way your smile instantly makes my whole day brighter.",
+                "How safe, calm, and deeply loved I feel whenever I'm with you.",
+                "Your laugh—it is genuinely my favorite sound in the world.",
+                "Because even doing nothing at all with you feels like magic."
+            ]
+        };
+
+        /**
+         * =====================================================================
+         * ✨ INTERACTIVE HTML5 CANVAS: FLOATING HEARTS & TOUCH STARDUST
+         * =====================================================================
+         */
+        const canvas = document.getElementById("romance-canvas");
+        const ctx = canvas.getContext("2d");
+        let particles = [];
+        let pointer = { x: null, y: null };
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor(x, y, isBurst = false) {
+                this.x = x ?? Math.random() * canvas.width;
+                this.y = y ?? canvas.height + 20;
+                this.isHeart = isBurst ? true : Math.random() > 0.45;
+                this.size = isBurst ? (6 + Math.random() * 7) : (this.isHeart ? 7 + Math.random() * 7 : 1.5 + Math.random() * 2.2);
+                this.speedY = isBurst ? (-1.5 - Math.random() * 3.5) : (-0.35 - Math.random() * 0.75);
+                this.speedX = isBurst ? ((Math.random() - 0.5) * 4.5) : ((Math.random() - 0.5) * 0.4);
+                this.alpha = isBurst ? 1 : (0.25 + Math.random() * 0.5);
+                this.decay = isBurst ? (0.015 + Math.random() * 0.01) : 0.0008;
+                this.color = this.isHeart ? "#FF4D6D" : "#FFD166";
+                this.wobble = Math.random() * Math.PI * 2;
+            }
+
+            update() {
+                this.wobble += 0.03;
+                this.x += this.speedX + Math.sin(this.wobble) * 0.25;
+                this.y += this.speedY;
+                this.alpha -= this.decay;
+
+                // Gentle repulsion/swirl near finger or cursor
+                if (pointer.x !== null && pointer.y !== null) {
+                    const dx = this.x - pointer.x;
+                    const dy = this.y - pointer.y;
+                    const dist = Math.hypot(dx, dy);
+                    if (dist < 90) {
+                        this.x += (dx / dist) * 0.9;
+                        this.y += (dy / dist) * 0.9;
+                    }
+                }
+            }
+
+            draw() {
+                if (this.alpha <= 0) return;
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.alpha);
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
+
+                if (this.isHeart) {
+                    const s = this.size * 0.55;
+                    ctx.translate(this.x, this.y);
+                    ctx.beginPath();
+                    ctx.moveTo(0, s * 0.4);
+                    ctx.bezierCurveTo(-s, -s * 0.5, -s * 1.8, s * 0.6, 0, s * 1.6);
+                    ctx.bezierCurveTo(s * 1.8, s * 0.6, s, -s * 0.5, 0, s * 0.4);
+                    ctx.fill();
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        // Seed initial ambient stardust & hearts
+        for (let i = 0; i < 35; i++) {
+            const p = new Particle(Math.random() * canvas.width, Math.random() * canvas.height, false);
+            particles.push(p);
+        }
+
+        function spawnBurst(x, y, count = 14) {
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle(x, y, true));
+            }
+        }
+
+        function animateCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Keep ambient particles replenished
+            if (particles.length < 42 && Math.random() < 0.25) {
+                particles.push(new Particle());
+            }
+
+            particles = particles.filter(p => p.alpha > 0 && p.y > -40);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            requestAnimationFrame(animateCanvas);
+        }
+        animateCanvas();
+
+        // Pointer & Touch Interactions Anywhere on Screen
+        window.addEventListener("mousemove", (e) => {
+            pointer.x = e.clientX;
+            pointer.y = e.clientY;
+        });
+        window.addEventListener("touchmove", (e) => {
+            if (e.touches[0]) {
+                pointer.x = e.touches[0].clientX;
+                pointer.y = e.touches[0].clientY;
+            }
+        }, { passive: true });
+        window.addEventListener("click", (e) => {
+            spawnBurst(e.clientX, e.clientY, 10);
+        });
+
+        /**
+         * =====================================================================
+         * 💌 ENVELOPE REVEAL, LIVE TICKER, TYPEWRITER & INTERACTIONS
+         * =====================================================================
+         */
+        let sealBroken = false;
+        let reasonIndex = 0;
+
+        // Apply Personalization Strings on Load
+        document.addEventListener("DOMContentLoaded", () => {
+            document.getElementById("envelope-heading").textContent = `For ${CONFIG.boyfriendName} ❤️`;
+            document.getElementById("main-title").textContent = `For ${CONFIG.boyfriendName}`;
+            document.getElementById("letter-salutation").textContent = `Dearest ${CONFIG.boyfriendName},`;
+            document.getElementById("letter-signature").textContent = `${CONFIG.yourName} ❤️`;
+            document.getElementById("reason-display").textContent = `"${CONFIG.reasons[0]}"`;
+
+            startLiveTicker();
+        });
+
+        // Break Wax Seal & Reveal Cards
+        function breakSeal() {
+            if (sealBroken) return;
+            sealBroken = true;
+
+            const card = document.getElementById("envelope-card");
+            const screen = document.getElementById("envelope-screen");
+            const experience = document.getElementById("love-experience");
+
+            card.classList.add("envelope-opened");
+            spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 28);
+
+            // Subtle mobile haptic vibration if supported
+            if (navigator.vibrate) navigator.vibrate([40, 30, 60]);
+
+            setTimeout(() => {
+                screen.style.opacity = "0";
+                setTimeout(() => {
+                    screen.classList.add("hidden");
+                    experience.classList.remove("hidden");
+
+                    // Staggered reveal of the 4 cards
+                    ["card-1", "card-2", "card-3", "card-4"].forEach((id, idx) => {
+                        setTimeout(() => {
+                            document.getElementById(id).classList.add("visible");
+                        }, idx * 180);
+                    });
+
+                    // Start Typewriter Effect
+                    setTimeout(() => startTypewriter(CONFIG.loveLetter), 450);
+                }, 450);
+            }, 550);
+        }
+
+        // Live Second-by-Second Love Ticker
+        function startLiveTicker() {
+            const start = new Date(CONFIG.startDate).getTime();
+
+            function update() {
+                const now = Date.now();
+                const diff = Math.max(0, now - start);
+
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+                const mins = Math.floor((diff / (1000 * 60)) % 60);
+                const secs = Math.floor((diff / 1000) % 60);
+
+                document.getElementById("tick-days").textContent = days.toLocaleString();
+                document.getElementById("tick-hours").textContent = String(hours).padStart(2, "0");
+                document.getElementById("tick-mins").textContent = String(mins).padStart(2, "0");
+                document.getElementById("tick-secs").textContent = String(secs).padStart(2, "0");
+            }
+
+            update();
+            setInterval(update, 1000);
+        }
+
+        // Smooth Typewriter Effect
+        function startTypewriter(text) {
+            const target = document.getElementById("typewriter-text");
+            let i = 0;
+
+            function typeChar() {
+                if (i < text.length) {
+                    target.textContent += text.charAt(i);
+                    i++;
+                    const delay = text.charAt(i - 1) === "\n" ? 260 : (24 + Math.random() * 22);
+                    setTimeout(typeChar, delay);
+                }
+            }
+            typeChar();
+        }
+
+        // Cycle "Why My Heart Chose You"
+        function nextReason() {
+            const el = document.getElementById("reason-display");
+            el.classList.add("switching");
+
+            setTimeout(() => {
+                reasonIndex = (reasonIndex + 1) % CONFIG.reasons.length;
+                el.textContent = `"${CONFIG.reasons[reasonIndex]}"`;
+                el.classList.remove("switching");
+            }, 260);
+        }
+
+        // Playful Dodging "Let me think..." Button
+        function dodgeButton() {
+            const btn = document.getElementById("dodge-btn");
+            const offsetX = (Math.random() - 0.5) * 140;
+            const offsetY = (Math.random() - 0.5) * 65;
+            btn.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+        }
+
+        // Celebratory "Yes, Always" Finale
+        function acceptLove() {
+            document.getElementById("finale-buttons").classList.add("hidden");
+            document.getElementById("finale-question").classList.add("hidden");
+            document.getElementById("finale-subtext").classList.add("hidden");
+            document.getElementById("finale-celebration").classList.remove("hidden");
+
+            if (navigator.vibrate) navigator.vibrate([60, 40, 100]);
+
+            // Multi-burst celebratory fireworks across the screen
+            for (let i = 0; i < 6; i++) {
+                setTimeout(() => {
+                    spawnBurst(
+                        canvas.width * (0.2 + Math.random() * 0.6),
+                        canvas.height * (0.25 + Math.random() * 0.5),
+                        24
+                    );
+                }, i * 220);
+            }
+        }
+
+        /**
+         * =====================================================================
+         * 📱 BUILT-IN QR CODE GENERATOR & PNG DOWNLOAD
+         * =====================================================================
+         */
+        function openQrModal() {
+            const modal = document.getElementById("qr-modal");
+            const input = document.getElementById("qr-url-input");
+
+            if (!input.value) {
+                const current = window.location.href;
+                input.value = current.startsWith("http") ? current : "https://for-my-favorite-person.netlify.app";
+            }
+
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            renderQR();
+        }
+
+        function closeQrModal() {
+            const modal = document.getElementById("qr-modal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            document.getElementById("qr-status").textContent = "";
+        }
+
+        function renderQR() {
+            const box = document.getElementById("qrcode-box");
+            const url = document.getElementById("qr-url-input").value.trim() || "https://example.com";
+            const status = document.getElementById("qr-status");
+
+            box.innerHTML = "";
+            try {
+                new QRCode(box, {
+                    text: url,
+                    width: 170,
+                    height: 170,
+                    colorDark: "#140912",
+                    colorLight: "#F8EDEB",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+                status.textContent = "Ready to scan with any phone camera ✨";
+            } catch (err) {
+                status.textContent = "Please enter a valid web link.";
+            }
+        }
+
+        function downloadQR() {
+            const box = document.getElementById("qrcode-box");
+            const img = box.querySelector("img");
+            const canvasEl = box.querySelector("canvas");
+            const status = document.getElementById("qr-status");
+
+            const dataUrl = (img && img.src) ? img.src : (canvasEl ? canvasEl.toDataURL("image/png") : "");
+            if (!dataUrl) return;
+
+            const a = document.createElement("a");
+            a.href = dataUrl;
+            a.download = "my-love-qr-code.png";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            status.textContent = "Saved! Print it or put it in a card ❤️";
+        }
+
+        // Close QR modal on backdrop click
+        document.getElementById("qr-modal").addEventListener("click", (e) => {
+            if (e.target.id === "qr-modal") closeQrModal();
+        });
+    </script>
+</body>
+</html>
